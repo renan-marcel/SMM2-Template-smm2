@@ -15,6 +15,10 @@
 
 #include "vulkanexamplebase.h"
 #include "VulkanglTFModel.h"
+#include "platform.h"
+#ifdef SMM2_GAME_LINKED
+#include "smm2_game_probe.h"
+#endif
 
 class VulkanExample : public VulkanExampleBase
 {
@@ -191,6 +195,13 @@ public:
 	void prepare() override
 	{
 		VulkanExampleBase::prepare();
+#ifdef SMM2_GAME_LINKED
+		if (!smm2_game_probe()) {
+			say("SMM2 code probe: table validation failed; guest code remains disabled");
+		}
+#else
+		say("SMM2 code probe: no game archive linked; guest code remains disabled");
+#endif
 		loadAssets();
 		prepareUniformBuffers();
 		setupDescriptors();
@@ -237,6 +248,14 @@ public:
 
 	void OnUpdateUIOverlay(vks::UIOverlay *overlay) override
 	{
+		if (overlay->header("SMM2 runtime probe")) {
+#ifdef SMM2_GAME_LINKED
+			overlay->text("%s", smm2_game_probe_line());
+#else
+			overlay->text("No SMM2 game archive linked");
+#endif
+			overlay->text("Guest execution is disabled until runtime services are ported.");
+		}
 		if (overlay->header("Settings")) {
 			overlay->checkBox("Spin the model", &spinModel);
 			overlay->checkBox("Move the light", &moveLight);

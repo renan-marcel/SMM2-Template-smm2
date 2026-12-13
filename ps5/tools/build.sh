@@ -26,12 +26,11 @@ build="$root/build/ps5"
 ninja=$(command -v ninja || echo "$HOME/.local/bin/ninja")
 export PS5_CLANG=${PS5_CLANG:-$(command -v clang || true)}
 
-if [[ ! -f $build/build.ninja ]]; then
-    mkdir -p "$build"
-    cmake -S "$ps5" -B "$build" -G Ninja -DCMAKE_MAKE_PROGRAM="$ninja" \
-        -DCMAKE_TOOLCHAIN_FILE="$sdk/toolchain/prospero.cmake" \
-        -DPS5_VULKAN_DIR="$vulkan" -DCMAKE_BUILD_TYPE=Release -DCMAKE_VERBOSE_MAKEFILE=OFF > "$build.configure.log" 2>&1 \
-        || { cat "$build.configure.log" >&2; exit 1; }
-fi
+mkdir -p "$build"
+cmake -S "$ps5" -B "$build" -G Ninja -DCMAKE_MAKE_PROGRAM="$ninja" \
+    -DCMAKE_TOOLCHAIN_FILE="$sdk/toolchain/prospero.cmake" \
+    -DPS5_VULKAN_DIR="$vulkan" -DSMM2_GAME_ARCHIVE="${SMM2_GAME_ARCHIVE:-}" \
+    -DSMM2_RUNTIME_DIR="${SMM2_RUNTIME_DIR:-}" -DCMAKE_BUILD_TYPE=Release -DCMAKE_VERBOSE_MAKEFILE=OFF > "$build.configure.log" 2>&1 \
+    || { cat "$build.configure.log" >&2; exit 1; }
 "$ninja" -C "$build" title
 python3 "$ps5/tools/build-assets.py" --install "$root/dist/$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["titleId"])' "$ps5/sce_sys/param.json")"

@@ -18,6 +18,10 @@ file(READ ${CMAKE_CURRENT_SOURCE_DIR}/sce_sys/param.json param_json)
 string(JSON PS5_TITLE_NAME GET "${param_json}" localizedParameters en-US titleName)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS sce_sys/param.json)
 set(PS5_VULKAN_DIR "${ROOT}/../PS5_Vulkan" CACHE PATH "the PS5_Vulkan checkout (RADV archive, link recipe, packaging)")
+# Optional static SMM2 game code. The first integration step links the lifted
+# functions but only probes their tables; it does not run guest code yet.
+set(SMM2_GAME_ARCHIVE "" CACHE FILEPATH "SMM2 recompiled game static archive")
+set(SMM2_RUNTIME_DIR "" CACHE PATH "SMM2 runtime headers used by the link probe")
 # PS5_PAYLOAD_SDK: the SDK the toolchain file came from (tools/setup-sdk.sh's pin)
 # The host reference build: the same code on the PC's Vulkan driver, with a
 # headless surface, reading and writing in PS5_HOST_APP_ROOT (tools/host-reference.sh)
@@ -118,6 +122,18 @@ else()
 	file(REMOVE ${CMAKE_BINARY_DIR}/ui.txt)
 endif()
 
+if(SMM2_GAME_ARCHIVE)
+	if(NOT EXISTS "${SMM2_GAME_ARCHIVE}")
+		message(FATAL_ERROR "SMM2_GAME_ARCHIVE does not exist: ${SMM2_GAME_ARCHIVE}")
+	endif()
+	if(NOT IS_DIRECTORY "${SMM2_RUNTIME_DIR}")
+		message(FATAL_ERROR "Set SMM2_RUNTIME_DIR to recomp/runtime when linking the SMM2 archive")
+	endif()
+	target_sources(samples PRIVATE src/smm2_game_probe.c src/smm2_link_probe_stubs.c)
+	target_include_directories(samples PRIVATE "${SMM2_RUNTIME_DIR}")
+	target_compile_definitions(samples PRIVATE SMM2_GAME_LINKED=1)
+endif()
+
 if(PS5_HOST_REFERENCE)
 	add_executable(ps5-samples-host $<TARGET_OBJECTS:samples>)
 	target_link_libraries(ps5-samples-host PRIVATE dl pthread)
@@ -125,10 +141,14 @@ if(PS5_HOST_REFERENCE)
 endif()
 
 # Link, sign and package: the title folder in dist/<TITLE_ID>/
+set(SMM2_LINK_INPUTS)
+if(SMM2_GAME_ARCHIVE)
+	list(APPEND SMM2_LINK_INPUTS "${SMM2_GAME_ARCHIVE}")
+endif()
 add_custom_command(
 	OUTPUT ${CMAKE_BINARY_DIR}/eboot.elf
-	COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tools/link-title.sh ${CMAKE_BINARY_DIR} ${PS5_VULKAN_DIR} ${PS5_PAYLOAD_SDK} "$<TARGET_OBJECTS:samples>"
-	DEPENDS samples "$<TARGET_OBJECTS:samples>" ${CMAKE_CURRENT_SOURCE_DIR}/tools/link-title.sh
+	COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tools/link-title.sh ${CMAKE_BINARY_DIR} ${PS5_VULKAN_DIR} ${PS5_PAYLOAD_SDK} "$<TARGET_OBJECTS:samples>" ${SMM2_LINK_INPUTS}
+	DEPENDS samples "$<TARGET_OBJECTS:samples>" ${CMAKE_CURRENT_SOURCE_DIR}/tools/link-title.sh ${SMM2_LINK_INPUTS}
 		${CMAKE_CURRENT_SOURCE_DIR}/sce_sys/param.json
 	COMMAND_EXPAND_LISTS
 	VERBATIM)
