@@ -11,6 +11,8 @@
 
 volatile int g_fnprof = 0;
 
+static void missing_runtime(const char *symbol) __attribute__((noreturn));
+
 static void missing_runtime(const char *symbol)
 {
    say("SMM2 link probe error: %s called before runtime integration", symbol);
