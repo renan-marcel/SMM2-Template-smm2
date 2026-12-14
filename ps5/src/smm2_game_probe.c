@@ -12,9 +12,15 @@
 extern const GameLibTables *recomp_game_tables(void);
 
 static char status_line[192] = "SMM2 code table has not been checked";
+static const GameLibTables *game_tables;
+static bool probe_checked;
 
 bool smm2_game_probe(void)
 {
+   if (probe_checked)
+      return game_tables != NULL;
+   probe_checked = true;
+
    const GameLibTables *tables = recomp_game_tables();
    if (!tables) {
       snprintf(status_line, sizeof(status_line), "No SMM2 game tables");
@@ -27,6 +33,8 @@ bool smm2_game_probe(void)
    const bool valid = tables->abi == GAMELIB_ABI && tables->id && tables->id[0] &&
                       tables->main_addrs && tables->main_fns && tables->sdk_addrs && tables->sdk_fns &&
                       main_count && sdk_count;
+   if (valid)
+      game_tables = tables;
 
    snprintf(status_line, sizeof(status_line), "ABI %u | ID %.24s | main %llu | SDK %llu | %s",
             tables->abi, tables->id ? tables->id : "missing",
@@ -39,4 +47,60 @@ bool smm2_game_probe(void)
 const char *smm2_game_probe_line(void)
 {
    return status_line;
+}
+
+static GuestFn lookup_game_fn(uint64_t addr)
+{
+   if (!smm2_game_probe())
+      return NULL;
+
+   const uint64_t *addrs[2] = {game_tables->main_addrs, game_tables->sdk_addrs};
+   const GuestFn *fns[2] = {game_tables->main_fns, game_tables->sdk_fns};
+   const uint64_t counts[2] = {*game_tables->main_count, *game_tables->sdk_count};
+   for (unsigned t = 0; t < 2; ++t) {
+      uint64_t lo = 0, hi = counts[t];
+      while (lo < hi) {
+         const uint64_t mid = lo + (hi - lo) / 2;
+         if (addrs[t][mid] < addr)
+            lo = mid + 1;
+         else
+            hi = mid;
+      }
+      if (lo < counts[t] && addrs[t][lo] == addr)
+         return fns[t][lo];
+   }
+   return NULL;
+}
+
+static GuestFn require_game_fn(uint64_t addr, const char *caller)
+{
+   GuestFn fn = lookup_game_fn(addr);
+   if (!fn) {
+      say("SMM2 dispatcher: %s has no game function at 0x%llx", caller,
+          (unsigned long long)addr);
+      __builtin_trap();
+   }
+   return fn;
+}
+
+/* Table-backed subset of runtime/dispatch.c; HLE and service addresses remain unsupported. */
+void rt_dispatch(Cpu *c)
+{
+   GuestFn fn = require_game_fn(c->pc, "rt_dispatch");
+   __attribute__((musttail)) return fn(c);
+}
+
+/* Matches games/smm2/mods/server.c: preserve LR while calling the original guest function. */
+void guest_call_orig(Cpu *c, uint64_t addr)
+{
+   GuestFn fn = require_game_fn(addr, "guest_call_orig");
+   const uint64_t lr = c->x[30];
+   fn(c);
+   c->x[30] = lr;
+}
+
+/* SMM2's kernel runtime exposes a 19.2 MHz monotonic system tick. */
+uint64_t rt_ticks(void)
+{
+   return (uint64_t)(now_seconds() * 19200000.0);
 }

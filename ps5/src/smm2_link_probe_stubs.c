@@ -25,18 +25,6 @@ void fnprof_hit(uint64_t addr, uint64_t lr, uint64_t x0)
    missing_runtime("fnprof_hit");
 }
 
-void guest_call_orig(Cpu *c, uint64_t addr)
-{
-   (void)c; (void)addr;
-   missing_runtime("guest_call_orig");
-}
-
-void rt_dispatch(Cpu *c)
-{
-   (void)c;
-   missing_runtime("rt_dispatch");
-}
-
 void rt_svc(Cpu *c, uint32_t imm, uint64_t pc)
 {
    (void)c; (void)imm; (void)pc;
@@ -47,12 +35,6 @@ void rt_udf(Cpu *c, uint64_t pc)
 {
    (void)c; (void)pc;
    missing_runtime("rt_udf");
-}
-
-uint64_t rt_ticks(void)
-{
-   missing_runtime("rt_ticks");
-   return 0;
 }
 
 void smm1_extras_after(Cpu *c, uint64_t addr)
