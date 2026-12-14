@@ -6,10 +6,15 @@
 #include "gamelib.h"
 #include "platform.h"
 #include "smm2_game_probe.h"
+#ifdef SMM2_RUNTIME_LINKED
+#include "rt.h"
+#endif
 
 #include <stdio.h>
 
+#ifndef SMM2_RUNTIME_LINKED
 extern const GameLibTables *recomp_game_tables(void);
+#endif
 
 static char status_line[192] = "SMM2 code table has not been checked";
 static const GameLibTables *game_tables;
@@ -21,7 +26,17 @@ bool smm2_game_probe(void)
       return game_tables != NULL;
    probe_checked = true;
 
+#ifdef SMM2_RUNTIME_LINKED
+   char why[256] = {0};
+   if (!gamelib_load(NULL, why, sizeof why)) {
+      snprintf(status_line, sizeof(status_line), "SMM2 runtime rejected game tables");
+      say("SMM2 game library load failed: %s", why);
+      return false;
+   }
+   const GameLibTables *tables = gamelib_tables();
+#else
    const GameLibTables *tables = recomp_game_tables();
+#endif
    if (!tables) {
       snprintf(status_line, sizeof(status_line), "No SMM2 game tables");
       say("SMM2 code probe failed: no game tables");
@@ -30,15 +45,27 @@ bool smm2_game_probe(void)
 
    const uint64_t main_count = tables->main_count ? *tables->main_count : 0;
    const uint64_t sdk_count = tables->sdk_count ? *tables->sdk_count : 0;
-   const bool valid = tables->abi == GAMELIB_ABI && tables->id && tables->id[0] &&
-                      tables->main_addrs && tables->main_fns && tables->sdk_addrs && tables->sdk_fns &&
-                      main_count && sdk_count;
+   const bool tables_valid = tables->abi == GAMELIB_ABI && tables->id && tables->id[0] &&
+                             tables->main_addrs && tables->main_fns && tables->sdk_addrs && tables->sdk_fns &&
+                             main_count && sdk_count;
+   bool tick_svc_ok = false;
+   if (tables_valid) {
+      Cpu clock_cpu = {0};
+      rt_svc(&clock_cpu, 0x1e, 0);
+      tick_svc_ok = clock_cpu.x[0] != 0 && clock_cpu.x[0] <= rt_ticks();
+   }
+   const bool valid = tables_valid && tick_svc_ok;
    if (valid)
       game_tables = tables;
+#ifdef SMM2_RUNTIME_LINKED
+   if (valid)
+      dispatch_init();
+#endif
 
-   snprintf(status_line, sizeof(status_line), "ABI %u | ID %.24s | main %llu | SDK %llu | %s",
+   snprintf(status_line, sizeof(status_line), "ABI %u | ID %.24s | main %llu | SDK %llu | tick SVC %s | %s",
             tables->abi, tables->id ? tables->id : "missing",
             (unsigned long long)main_count, (unsigned long long)sdk_count,
+            tick_svc_ok ? "OK" : "FAIL",
             valid ? "ready for runtime" : "invalid table");
    say("SMM2 code probe: %s", status_line);
    return valid;
@@ -84,11 +111,13 @@ static GuestFn require_game_fn(uint64_t addr, const char *caller)
 }
 
 /* Table-backed subset of runtime/dispatch.c; HLE and service addresses remain unsupported. */
+#ifndef SMM2_RUNTIME_LINKED
 void rt_dispatch(Cpu *c)
 {
    GuestFn fn = require_game_fn(c->pc, "rt_dispatch");
    __attribute__((musttail)) return fn(c);
 }
+#endif
 
 /* Matches games/smm2/mods/server.c: preserve LR while calling the original guest function. */
 void guest_call_orig(Cpu *c, uint64_t addr)
@@ -99,6 +128,7 @@ void guest_call_orig(Cpu *c, uint64_t addr)
    c->x[30] = lr;
 }
 
+#ifndef SMM2_RUNTIME_LINKED
 /* SMM2's kernel runtime exposes a 19.2 MHz monotonic system tick. */
 uint64_t rt_ticks(void)
 {
@@ -117,3 +147,4 @@ void rt_svc(Cpu *c, uint32_t imm, uint64_t pc)
        (unsigned long long)pc);
    __builtin_trap();
 }
+#endif

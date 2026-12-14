@@ -22,6 +22,8 @@ set(PS5_VULKAN_DIR "${ROOT}/../PS5_Vulkan" CACHE PATH "the PS5_Vulkan checkout (
 # functions but only probes their tables; it does not run guest code yet.
 set(SMM2_GAME_ARCHIVE "" CACHE FILEPATH "SMM2 recompiled game static archive")
 set(SMM2_RUNTIME_DIR "" CACHE PATH "SMM2 runtime headers used by the link probe")
+set(SMM2_RUNTIME_OBJECT_DIR "" CACHE PATH "PS5 runtime objects produced by make ps5-runtime-objects")
+set(SMM2_RUNTIME_EXTRA_LIBS "" CACHE STRING "Semicolon-separated PS5 runtime dependency archives")
 # PS5_PAYLOAD_SDK: the SDK the toolchain file came from (tools/setup-sdk.sh's pin)
 # The host reference build: the same code on the PC's Vulkan driver, with a
 # headless surface, reading and writing in PS5_HOST_APP_ROOT (tools/host-reference.sh)
@@ -129,9 +131,42 @@ if(SMM2_GAME_ARCHIVE)
 	if(NOT IS_DIRECTORY "${SMM2_RUNTIME_DIR}")
 		message(FATAL_ERROR "Set SMM2_RUNTIME_DIR to recomp/runtime when linking the SMM2 archive")
 	endif()
-	target_sources(samples PRIVATE src/smm2_game_probe.c src/smm2_link_probe_stubs.c)
+	target_sources(samples PRIVATE src/smm2_game_probe.c)
 	target_include_directories(samples PRIVATE "${SMM2_RUNTIME_DIR}")
 	target_compile_definitions(samples PRIVATE SMM2_GAME_LINKED=1)
+	if(SMM2_RUNTIME_OBJECT_DIR)
+		if(NOT IS_DIRECTORY "${SMM2_RUNTIME_OBJECT_DIR}/rt")
+			message(FATAL_ERROR "SMM2_RUNTIME_OBJECT_DIR must contain rt/*.o from make ps5-runtime-objects")
+		endif()
+		set(SMM2_RUNTIME_OBJECTS
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/kernel.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/dispatch.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/ipc.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/fnprof.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/gamelib.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/loader.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/archive.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/romfs_build.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/zstd_lib.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/platform/ps5.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/hle/heaps.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/hle/nvn_boot.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/hle/vi.o")
+		foreach(required kernel.o dispatch.o ipc.o fnprof.o gamelib.o loader.o)
+			if(NOT EXISTS "${SMM2_RUNTIME_OBJECT_DIR}/rt/${required}")
+				message(FATAL_ERROR "Missing runtime object: ${SMM2_RUNTIME_OBJECT_DIR}/rt/${required}")
+			endif()
+		endforeach()
+		foreach(object IN LISTS SMM2_RUNTIME_OBJECTS)
+			if(NOT EXISTS "${object}")
+				message(FATAL_ERROR "Missing runtime object: ${object}")
+			endif()
+		endforeach()
+		target_compile_definitions(samples PRIVATE SMM2_RUNTIME_LINKED=1 GUEST_ORIGIN=0x1000000000ull)
+		target_sources(samples PRIVATE src/smm2_game_hook_stubs.c)
+	else()
+		target_sources(samples PRIVATE src/smm2_link_probe_stubs.c)
+	endif()
 endif()
 
 if(PS5_HOST_REFERENCE)
@@ -144,6 +179,9 @@ endif()
 set(SMM2_LINK_INPUTS)
 if(SMM2_GAME_ARCHIVE)
 	list(APPEND SMM2_LINK_INPUTS "${SMM2_GAME_ARCHIVE}")
+	if(SMM2_RUNTIME_OBJECT_DIR)
+		list(APPEND SMM2_LINK_INPUTS ${SMM2_RUNTIME_OBJECTS} ${SMM2_RUNTIME_EXTRA_LIBS})
+	endif()
 endif()
 add_custom_command(
 	OUTPUT ${CMAKE_BINARY_DIR}/eboot.elf
