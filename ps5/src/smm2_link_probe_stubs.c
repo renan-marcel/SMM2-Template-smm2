@@ -25,12 +25,6 @@ void fnprof_hit(uint64_t addr, uint64_t lr, uint64_t x0)
    missing_runtime("fnprof_hit");
 }
 
-void rt_svc(Cpu *c, uint32_t imm, uint64_t pc)
-{
-   (void)c; (void)imm; (void)pc;
-   missing_runtime("rt_svc");
-}
-
 void rt_udf(Cpu *c, uint64_t pc)
 {
    (void)c; (void)pc;

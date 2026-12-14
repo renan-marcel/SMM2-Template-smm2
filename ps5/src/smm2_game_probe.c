@@ -104,3 +104,16 @@ uint64_t rt_ticks(void)
 {
    return (uint64_t)(now_seconds() * 19200000.0);
 }
+
+/* First safe SVC subset: Switch SVC 0x1e returns the 19.2 MHz system tick. */
+void rt_svc(Cpu *c, uint32_t imm, uint64_t pc)
+{
+   if (imm == 0x1e) {
+      c->x[0] = rt_ticks();
+      return;
+   }
+
+   say("SMM2 runtime: unsupported SVC 0x%x at guest PC 0x%llx", imm,
+       (unsigned long long)pc);
+   __builtin_trap();
+}
