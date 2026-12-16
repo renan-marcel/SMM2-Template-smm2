@@ -86,7 +86,6 @@ add_library(samples OBJECT
 	${third_party_sources}
 	${sample_sources}
 	src/main.cpp
-	src/launcher.cpp
 	src/samples.cpp
 	src/example_ps5.cpp
 	${platform_source})
@@ -135,6 +134,18 @@ if(SMM2_GAME_ARCHIVE)
 	target_include_directories(samples PRIVATE "${SMM2_RUNTIME_DIR}")
 	target_compile_definitions(samples PRIVATE SMM2_GAME_LINKED=1)
 	if(SMM2_RUNTIME_OBJECT_DIR)
+		option(SMM2_SHADER_CACHE_ONLY "Test the packed shader cache with the baseline PS5 boot" OFF)
+		option(SMM2_PIPELINE_CACHE_TEST "Test pipeline warming with the baseline PS5 RomFS" OFF)
+		if(SMM2_SHADER_CACHE_ONLY AND SMM2_PIPELINE_CACHE_TEST)
+			message(FATAL_ERROR "Select one PS5 cache test profile")
+		endif()
+		if(SMM2_SHADER_CACHE_ONLY)
+			set_property(SOURCE src/main.cpp APPEND PROPERTY COMPILE_DEFINITIONS SMM2_SHADER_CACHE_ONLY=1)
+		elseif(SMM2_PIPELINE_CACHE_TEST)
+			set_property(SOURCE src/main.cpp APPEND PROPERTY COMPILE_DEFINITIONS SMM2_PIPELINE_CACHE_TEST=1)
+		else()
+			target_sources(samples PRIVATE "${SMM2_RUNTIME_DIR}/../games/smm2/shader_rank.c")
+		endif()
 		if(NOT IS_DIRECTORY "${SMM2_RUNTIME_OBJECT_DIR}/rt")
 			message(FATAL_ERROR "SMM2_RUNTIME_OBJECT_DIR must contain rt/*.o from make ps5-runtime-objects")
 		endif()
@@ -147,11 +158,111 @@ if(SMM2_GAME_ARCHIVE)
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/loader.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/archive.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/romfs_build.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/fs.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/time.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/hid_set.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/am.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/acc.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/misc.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/audio.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/mii.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/friend.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/nifm.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/worker_guard.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/zstd_lib.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/platform/ps5.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/hle/heaps.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/hle/nvn_boot.o"
-			"${SMM2_RUNTIME_OBJECT_DIR}/rt/hle/vi.o")
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/hle/vi.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/hle/pl.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/objects.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/cmdbuf.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/formats.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/texpatch.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/shader_ahead.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/buildsync.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/tegra.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/game_hooks.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/hle/input.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/hle/bindings.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/hle/touch.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/hle/padscript.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/device.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/exec.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/shaders.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/textures.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/ahead.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/vma.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/pipeline_catalog.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/astc.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/bcsoft.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/maxwell/program.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/maxwell/translate.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/output_scale.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/framegen.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/framegen_src.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/framegen_by.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/scale_filter.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/crt_params.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/hdr.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/fg_ext.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/fg_mihawkgen.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/fg_zerofg.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/fg_ffx_of.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/fg_mako.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/mbedtls/sha256.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/mbedtls/platform_util.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/fg/mihawkgen_fg_common.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/fg/mihawkgen_fg_vulkan.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/fg/mihawkgen_fg_neural.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/fg/mihawkgen_fg_splat.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/fg/zerofg_zerofg.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/fg/zerofg_df_context.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/fg/zerofg_rc7_context.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/fg/zerofg_hud_layer.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/color_filter.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/smaa_data.o"
+			# the overlay: the settings preview and its presenter (runtime/ui/ps5_presenter.mm, in place of
+			# src/smm2_vk_host_stubs.c's empty menu), the runtime's ImGui (1.91.9) and its Vulkan backend
+			# the settings (runtime/settings.c: smm2.ini in the data root, read at the renderer's start, written by the
+			# menu's bound cards), in place of the stubs' fixed defaults
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/settings.o"
+			# the PS5 menu Mods tab: the offline game mods and the player's installed mods (recomp plan 2026-12-15-ps5-menu-mods)
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/smm1_extras.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/smw_goal.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/muncher_hitbox.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/ps5_mods.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/smm1/smm1_audio.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/smm1/lyt_formats.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/lanky.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/costume.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/player_model.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/romfs_overlay.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/smm1/smm1_data.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/smm1/costume_gen.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/smm1/costume_index.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/smm1/bfres.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/smm1/lyt_player.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/smm1/lyt_raster.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/title_letters/anim.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/title_letters/effects.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/title_letters/hit.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/title_letters/letters.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/title_letters/spawn.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/title_letters/title_letters.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/smm1/lay.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/triggers.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/usermods.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/mods.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/ui/ps5_presenter.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/ui/ps5_menu.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/ps5_menu_assets.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/imgui_glue.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/imgui/imgui.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/imgui/imgui_draw.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/imgui/imgui_tables.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/imgui/imgui_widgets.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/imgui/imgui_impl_vulkan.o")
 		foreach(required kernel.o dispatch.o ipc.o fnprof.o gamelib.o loader.o)
 			if(NOT EXISTS "${SMM2_RUNTIME_OBJECT_DIR}/rt/${required}")
 				message(FATAL_ERROR "Missing runtime object: ${SMM2_RUNTIME_OBJECT_DIR}/rt/${required}")
@@ -163,7 +274,16 @@ if(SMM2_GAME_ARCHIVE)
 			endif()
 		endforeach()
 		target_compile_definitions(samples PRIVATE SMM2_RUNTIME_LINKED=1 GUEST_ORIGIN=0x1000000000ull)
-		target_sources(samples PRIVATE src/smm2_game_hook_stubs.c)
+		# The renderer: the runtime's Vulkan backend on the PS5 SDL video driver (src/smm2_nvn_headless.c: the
+		# headless stand-in that validated the boot, kept for reference)
+		target_sources(samples PRIVATE src/smm2_game_hook_stubs.c src/smm2_vk_host_stubs.c src/smm2_shared_mutex.cpp)
+		# The game's title runs the game (src/main.cpp: ui_run) and never a sample: the sample framework - base/, the
+		# samples, the launcher, ImGui 1.65 and libktx - stays out of it. (The runtime's ImGui 1.91.9 draws the
+		# overlay; the two versions define the same symbols.)
+		get_target_property(smm2_title_sources samples SOURCES)
+		list(REMOVE_ITEM smm2_title_sources ${base_sources} ${sample_sources} src/samples.cpp src/example_ps5.cpp)
+		list(FILTER smm2_title_sources EXCLUDE REGEX "/external/(imgui|ktx)/")
+		set_property(TARGET samples PROPERTY SOURCES ${smm2_title_sources})
 	else()
 		target_sources(samples PRIVATE src/smm2_link_probe_stubs.c)
 	endif()

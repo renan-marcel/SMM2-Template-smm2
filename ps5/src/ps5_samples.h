@@ -60,21 +60,6 @@ extern float ps5Beat;
 extern float ps5Orbit;
 extern bool ps5HideOverlay;
 
-/* The pad, shared by every sample and the launcher (example_ps5.cpp). */
+/* The pad, shared by the program and its base class (example_ps5.cpp). */
 struct pad &ps5_pad();
 
-/* The menu (launcher.cpp): returns the index in ps5Samples of the sample
- * chosen, or -1 for Quit. The last result's message is shown under the list.
- * A test run's frame budget ends it after that many frames instead (-1), and
- * its last frame is saved to screenshotPath when that is not empty. */
-int ps5_run_launcher(int selected, const std::string &message, uint32_t frameBudget = 0,
-	const std::string &screenshotPath = "", const char *leave = "Quit");
-
-/* With the UI module (ps5/ui/): the start screen, which returns 0 for Samples, 1
- * for Designs, 2 for Themes and -1 for Quit; the Samples menu drawn with the kit,
- * which ps5_run_launcher hands over to; and the Themes picker. A test run's frame
- * budget ends each after that many frames, its last frame saved to screenshotPath. */
-int ps5_run_start(int selected, uint32_t frameBudget = 0, const std::string &screenshotPath = "");
-int ps5_run_kit_launcher(int selected, const std::string &message, uint32_t frameBudget,
-	const std::string &screenshotPath, const char *leave);
-void ps5_run_theme_picker(uint32_t frameBudget = 0, const std::string &screenshotPath = "");

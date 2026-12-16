@@ -199,6 +199,7 @@ public:
 		if (!smm2_game_probe()) {
 			say("SMM2 code probe: table validation failed; guest code remains disabled");
 		}
+		(void)smm2_exefs_probe();
 #else
 		say("SMM2 code probe: no game archive linked; guest code remains disabled");
 #endif
@@ -251,10 +252,49 @@ public:
 		if (overlay->header("SMM2 runtime probe")) {
 #ifdef SMM2_GAME_LINKED
 			overlay->text("%s", smm2_game_probe_line());
+			overlay->text("%s", smm2_exefs_probe_line());
+			(void)smm2_romfs_probe();
+			overlay->text("%s", smm2_romfs_probe_line());
+			overlay->text("Text log: %s", smm2_probe_log_path());
+			if (overlay->button("Load main + SDK (do not run)")) {
+				(void)smm2_load_modules_probe();
+			}
+			overlay->text("%s", smm2_load_modules_probe_line());
+			if (smm2_unimplemented_import_count()) {
+				overlay->text("Unimplemented HLE imports: %llu (first names)",
+					(unsigned long long)smm2_unimplemented_import_count());
+				for (size_t i = 0; i < smm2_unimplemented_import_count() && i < 5; ++i)
+					overlay->text("%s", smm2_unimplemented_import(i));
+			} else if (smm2_load_modules_probe_line()[0] == 'L') {
+				overlay->text("Unimplemented HLE imports: 0");
+			}
+			if (smm2_load_modules_probe_line()[0] == 'L') {
+				(void)smm2_startup_preflight();
+				overlay->text("%s", smm2_startup_preflight_line());
+				if (smm2_startup_preflight_line()[0] == 'P') {
+					(void)smm2_kernel_preflight();
+					overlay->text("%s", smm2_kernel_preflight_line());
+				}
+			}
+			if (overlay->button("Probe HLE RomFS (direct dispatch)")) {
+				(void)smm2_fs_hle_probe();
+			}
+			overlay->text("%s", smm2_fs_hle_probe_line());
+			if (overlay->button("Run startup checks (guest stopped)")) {
+				if (smm2_load_modules_probe() && smm2_startup_preflight() && smm2_kernel_preflight()) {
+					(void)smm2_hipc_fs_probe();
+					smm2_startup_services_probe();
+				}
+			}
+			overlay->text("%s", smm2_hipc_fs_probe_line());
+			overlay->text("%s", smm2_startup_services_probe_line());
+			if (overlay->button("Run boot checkpoint")) {
+				smm2_boot_checkpoint_probe();
+			}
+			overlay->text("%s", smm2_boot_checkpoint_probe_line());
 #else
 			overlay->text("No SMM2 game archive linked");
 #endif
-			overlay->text("Guest execution is disabled until runtime services are ported.");
 		}
 		if (overlay->header("Settings")) {
 			overlay->checkBox("Spin the model", &spinModel);

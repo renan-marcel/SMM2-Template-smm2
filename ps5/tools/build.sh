@@ -12,6 +12,8 @@
 #
 # The payload SDK is this title's own pin of my fork (tools/setup-sdk.sh).
 #   PS5_CLANG        the host clang the compiler wrappers drive (default: clang)
+#   SMM2_EXEFS_DIR   optional private extracted ExeFS folder (main/sdk/npdm) to package
+#   SMM2_ROMFS_DIR   optional private extracted RomFS folder (Pack/...) to package
 #
 # Copyright (C) 2026 Mihawk
 # SPDX-License-Identifier: MIT
@@ -37,3 +39,25 @@ cmake -S "$ps5" -B "$build" -G Ninja -DCMAKE_MAKE_PROGRAM="$ninja" \
     || { cat "$build.configure.log" >&2; exit 1; }
 "$ninja" -C "$build" title
 python3 "$ps5/tools/build-assets.py" --install "$root/dist/$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["titleId"])' "$ps5/sce_sys/param.json")"
+
+if [[ -n "${SMM2_EXEFS_DIR:-}" ]]; then
+    if [[ ! -s "$SMM2_EXEFS_DIR/main" || ! -s "$SMM2_EXEFS_DIR/sdk" ]]; then
+        echo "SMM2_EXEFS_DIR must contain readable main and sdk NSOs" >&2
+        exit 1
+    fi
+    title_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["titleId"])' "$ps5/sce_sys/param.json")
+    exefs="$root/dist/$title_id/extracted/exefs"
+    mkdir -p "$exefs"
+    cp -a "$SMM2_EXEFS_DIR/." "$exefs/"
+fi
+
+if [[ -n "${SMM2_ROMFS_DIR:-}" ]]; then
+    if [[ ! -s "$SMM2_ROMFS_DIR/Pack/LayoutLocal.pack" ]]; then
+        echo "SMM2_ROMFS_DIR must contain the extracted RomFS Pack/LayoutLocal.pack" >&2
+        exit 1
+    fi
+    title_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["titleId"])' "$ps5/sce_sys/param.json")
+    romfs="$root/dist/$title_id/extracted/romfs"
+    mkdir -p "$romfs"
+    cp -a "$SMM2_ROMFS_DIR/." "$romfs/"
+fi
