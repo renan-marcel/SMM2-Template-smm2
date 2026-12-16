@@ -53,24 +53,7 @@ void romfs_file_read_hook(const char *path) { (void)path; }
 
 /* g_settings, settings_language: runtime/settings.c, linked (ps5/CMakeLists.txt) */
 
-/* Local account services in the template run with networking disabled. */
-NetBackend net_backend(void) { return NET_BACKEND_OURS; }
-NetBackend net_backend_setting(void) { return NET_BACKEND_OURS; }
-bool net_online(void) { return false; }
-bool net_real_sockets(void) { return false; }
-bool net_account_shared(uint64_t *id) { if (id) *id = 0; return false; }
-uint64_t net_nsa_id(void) { return 0; }
-size_t net_id_token(char *out, size_t cap) { if (out && cap) out[0] = 0; return 0; }
-uint64_t nextendo_pid(void) { return 0; }
-bool nextendo_prepare_game_login(int timeout_ms) { (void)timeout_ms; return false; }
-bool nextendo_username(char *out, size_t cap) { if (out && cap) out[0] = 0; return false; }
-bool nextendo_online_status(int timeout_ms, bool *allow, char *reason, size_t cap)
-{
-   (void)timeout_ms;
-   if (allow) *allow = false;
-   if (reason && cap) reason[0] = 0;
-   return false;
-}
+/* The network layer (runtime/net, services/bsd.c, ssl.c, names.c), linked: the backend is smm2.ini's / the environment's. */
 bool game_online_error(char *msg, size_t cap) { if (msg && cap) msg[0] = 0; return false; }
 void menu_notice(const char *message, double seconds) { (void)seconds; say("%s", message); }
 
@@ -107,8 +90,5 @@ pid_t vfork(void)
    return -1;
 }
 
-/* services/nifm.c (linked: nn::nifm's RequestClient needs the service objects, log 35) asks the virtual LAN and the
- * online layer; the template runs offline: no virtual LAN, and the offline notice only goes to the log. */
-bool vlan_active(void) { return false; }
-uint32_t vlan_ip(void) { return 0; }
-void online_offline_notice(void) { say("SMM2: offline (no network in this build)"); }
+/* services/nifm.c asks the online layer: until the Online tab, the offline notice goes to the log. */
+void online_offline_notice(void) { say("SMM2: offline (no online service chosen)"); }

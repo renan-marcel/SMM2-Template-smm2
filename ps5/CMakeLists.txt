@@ -168,6 +168,20 @@ if(SMM2_GAME_ARCHIVE)
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/mii.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/friend.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/nifm.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/bsd.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/bsd_host.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/ssl.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/names.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/ldn.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/net/http.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/net/json.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/net/netcfg.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/net/nextendo.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/net/online.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/net/roots.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/net/secure_store.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/net/token.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/net/vlan.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/worker_guard.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/zstd_lib.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/platform/ps5.o"
@@ -210,8 +224,6 @@ if(SMM2_GAME_ARCHIVE)
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/fg_zerofg.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/fg_ffx_of.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/fg_mako.o"
-			"${SMM2_RUNTIME_OBJECT_DIR}/mbedtls/sha256.o"
-			"${SMM2_RUNTIME_OBJECT_DIR}/mbedtls/platform_util.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/fg/mihawkgen_fg_common.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/fg/mihawkgen_fg_vulkan.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/fg/mihawkgen_fg_neural.o"
@@ -263,6 +275,9 @@ if(SMM2_GAME_ARCHIVE)
 			"${SMM2_RUNTIME_OBJECT_DIR}/imgui/imgui_tables.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/imgui/imgui_widgets.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/imgui/imgui_impl_vulkan.o")
+		# all of Mbed TLS (the game's ssl service, HTTPS: runtime/net/mbedtls_user_config.h)
+		file(GLOB SMM2_MBEDTLS_OBJECTS "${SMM2_RUNTIME_OBJECT_DIR}/mbedtls/*.o")
+		list(APPEND SMM2_RUNTIME_OBJECTS ${SMM2_MBEDTLS_OBJECTS})
 		foreach(required kernel.o dispatch.o ipc.o fnprof.o gamelib.o loader.o)
 			if(NOT EXISTS "${SMM2_RUNTIME_OBJECT_DIR}/rt/${required}")
 				message(FATAL_ERROR "Missing runtime object: ${SMM2_RUNTIME_OBJECT_DIR}/rt/${required}")
