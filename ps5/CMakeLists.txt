@@ -173,6 +173,8 @@ if(SMM2_GAME_ARCHIVE)
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/ssl.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/names.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/ldn.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/amiibo_core.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/services/nfp.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/net/http.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/net/json.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/net/netcfg.o"
