@@ -21,10 +21,7 @@ void menu_test_open(void) {}
  * confirm button is not swapped, the name entry is cancelled, no touchpad pointer (whether the overlay holds the
  * input: ps5_presenter.mm's menu_input_captured) */
 bool menu_ab_swapped(void) { return false; }
-int menu_keyboard_run(const char *initial, int max_len, char *out, int cap) {
-    (void)initial, (void)max_len, (void)out, (void)cap;
-    return 0;
-}
+/* menu_keyboard_run / menu_keyboard_title: runtime/platform/ps5.c (libSceImeDialog) */
 bool touchpad_handle_event(const SDL_Event *e) { (void)e; return false; }
 void touchpad_state(uint64_t *buttons, int32_t *lx, int32_t *ly) { *buttons = 0, *lx = 0, *ly = 0; }
 

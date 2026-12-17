@@ -1336,6 +1336,7 @@ void rt_dispatch(Cpu *c)
 }
 #endif
 
+#ifndef SMM2_RUNTIME_LINKED
 /* Matches games/smm2/mods/server.c: preserve LR while calling the original guest function. */
 void guest_call_orig(Cpu *c, uint64_t addr)
 {
@@ -1344,6 +1345,7 @@ void guest_call_orig(Cpu *c, uint64_t addr)
    fn(c);
    c->x[30] = lr;
 }
+#endif
 
 #ifndef SMM2_RUNTIME_LINKED
 /* SMM2's kernel runtime exposes a 19.2 MHz monotonic system tick. */

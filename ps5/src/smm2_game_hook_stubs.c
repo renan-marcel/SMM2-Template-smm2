@@ -18,30 +18,11 @@
  * game's thread and its worker and the guard against a request for a destroyed object. */
 #define SMM2_MAIN_ADDR(off) (GUEST_ORIGIN + (uint64_t)(off))
 
-void smm2_mod_after(Cpu *c, uint64_t addr)
-{
-   if (addr >= SMM2_MAIN_ADDR(0x4d2d90) && addr <= SMM2_MAIN_ADDR(0x4d41e8)) {
-      extern void worker_queue_after(Cpu *c, uint64_t addr);
-      worker_queue_after(c, addr);
-   }
-}
+void smm2_player_hook(Cpu *c) { (void)c; }
 
-bool smm2_ocw_header(Cpu *c)
-{
-   (void)c;
-   return false;
-}
 
-void smm2_player_hook(Cpu *c)
-{
-   (void)c;
-}
 
-bool smm2_relax_ok(uint64_t addr)
-{
-   (void)addr;
-   return false;
-}
+
 
 /* mods_dir / mods_overlay / mods_romfs_override, usermods_note_crash: runtime/mods.c and usermods.c, linked;
  * smm1_extras_after: games/smm2/mods/smm1_extras.c; game_audio_mix: mods/smm1/smm1_audio.c (the Mods tab). */
@@ -54,8 +35,7 @@ void romfs_file_read_hook(const char *path) { (void)path; }
 /* g_settings, settings_language: runtime/settings.c, linked (ps5/CMakeLists.txt) */
 
 /* The network layer (runtime/net, services/bsd.c, ssl.c, names.c), linked: the backend is smm2.ini's / the environment's. */
-bool game_online_error(char *msg, size_t cap) { if (msg && cap) msg[0] = 0; return false; }
-void menu_notice(const char *message, double seconds) { (void)seconds; say("%s", message); }
+/* menu_notice: runtime/ui/ps5_menu.mm */
 
 /* SDL3 (linked for the audio service) compares the real and effective ids before it trusts the environment; the
  * title's libraries export neither call. One id for all three: the title runs as one user. */
@@ -91,4 +71,4 @@ pid_t vfork(void)
 }
 
 /* services/nifm.c asks the online layer: until the Online tab, the offline notice goes to the log. */
-void online_offline_notice(void) { say("SMM2: offline (no online service chosen)"); }
+/* online_offline_notice: runtime/ui/ps5_menu.mm */
