@@ -20,7 +20,7 @@ void menu_test_open(void) {}
 /* hle/input.c (linked: the PS5 pads through SDL's ps5 gamepad driver) asks the overlay menu and the touchpad: the
  * confirm button is not swapped, the name entry is cancelled, no touchpad pointer (whether the overlay holds the
  * input: ps5_presenter.mm's menu_input_captured) */
-bool menu_ab_swapped(void) { return false; }
+/* menu_ab_swapped: runtime/ui/ps5_menu.mm */
 /* menu_keyboard_run / menu_keyboard_title: runtime/platform/ps5.c (libSceImeDialog) */
 bool touchpad_handle_event(const SDL_Event *e) { (void)e; return false; }
 void touchpad_state(uint64_t *buttons, int32_t *lx, int32_t *ly) { *buttons = 0, *lx = 0, *ly = 0; }
