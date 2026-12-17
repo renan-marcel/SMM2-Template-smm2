@@ -208,6 +208,7 @@ bool smm2_load_modules_probe(void)
       return false;
    }
    modules_loaded = true;
+   { extern void mods_boot(void); mods_boot(); }
    snprintf(modules_status, sizeof(modules_status),
             "Loaded and relocated main 0x%llx B + SDK 0x%llx B; guest code not started",
             (unsigned long long)g_modules[0].size, (unsigned long long)g_modules[1].size);
