@@ -141,7 +141,7 @@ def main():
         licence="GPL-3.0-or-later; musl's regex MIT; dlmalloc public domain",
         copyright=["Copyright (C) John Törnblom and the ps5-payload-dev contributors", "Copyright (C) 2026 Mihawk"],
         artifacts=["eboot.bin"], texts="licenses/platform/",
-        source=dict(kind="git", path=str(sdk), remote="https://github.com/mihawk-99/PS5_PayloadSDK", revision=sdk_rev,
+        source=dict(kind="git", path=str(sdk), remote="https://github.com/renan-marcel/PS5_PayloadSDK", revision=sdk_rev,
                     dirty=False)))
 
     # PS5_Vulkan: the link recipe, the CRT and its startup, the AGC imports, libc.prx
@@ -166,7 +166,7 @@ def main():
         licence="MIT, with other licences stated per file (licenses/radv/Mesa-license.rst)",
         copyright=["Copyright the Mesa contributors (per-file notices in the source)"],
         artifacts=["eboot.bin"], texts="licenses/radv/",
-        source=dict(kind="git", path=str(mesa), remote="https://github.com/mihawk-99/PS5_Mesa", revision=mesa_rev,
+        source=dict(kind="git", path=str(mesa), remote="https://github.com/renan-marcel/PS5_Mesa", revision=mesa_rev,
                     dirty=False, built_with_sdk=radv_sdk.group(1) if radv_sdk else None)))
 
     # The LLVM runtime the SDK links in
@@ -179,8 +179,8 @@ def main():
         licence="Apache-2.0 WITH LLVM-exception",
         copyright=["Copyright (c) 2003-2026 University of Illinois at Urbana-Champaign and the LLVM project contributors"],
         artifacts=["eboot.bin"], texts="licenses/llvm-runtime/",
-        source=dict(kind="fixed", revision="ps5-payload-dev SDK v0.42 release archives",
-                    url="https://github.com/ps5-payload-dev/sdk/releases/tag/v0.42")))
+        source=dict(kind="fixed", revision="ps5-payload-dev SDK v0.45 release archives",
+                    url="https://github.com/ps5-payload-dev/sdk/releases/tag/v0.45")))
 
     (out / "components.json").write_text(json.dumps(parts, indent=1, ensure_ascii=False) + "\n")
     has_kit = any(p["id"] == "ui-kit" for p in parts)
