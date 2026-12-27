@@ -52,9 +52,9 @@ static void probe_log_open(void)
    if (probe_log) {
       probe_log_path = "/app0/smm2-runtime.log";
    } else {
-      probe_log = fopen("/data/homebrew/PPSA99015/smm2-runtime.log", "w");
+      probe_log = fopen("/data/homebrew/SMMP20001/smm2-runtime.log", "w");
       if (probe_log)
-         probe_log_path = "/data/homebrew/PPSA99015/smm2-runtime.log";
+         probe_log_path = "/data/homebrew/SMMP20001/smm2-runtime.log";
    }
    if (probe_log) {
       fprintf(probe_log, "SMM2 PS5 runtime probe log v1\n");
@@ -1218,7 +1218,7 @@ bool smm2_game_probe(void)
    if (probe_checked)
       return game_tables != NULL;
    probe_checked = true;
-   probe_log_line("session.start title=PPSA99015 content=UP9000-PPSA99015_00-SMM00001 execution=disabled");
+   probe_log_line("session.start title=SMMP20001 content=UP9000-SMMP20001_00-SMM00001 execution=disabled");
 
 #ifdef SMM2_RUNTIME_LINKED
    g_romfs_dir = "/app0/extracted/romfs";
@@ -1226,7 +1226,7 @@ bool smm2_game_probe(void)
     * the user's own firmware by games/smm2/sysdata.py, uploaded by upload-smm2-sysroot.py). The title refuses chdir
     * (EPERM, logs 28-29), so the runtime is given the folder (g_data_dir) and builds absolute paths. */
    {
-      static const char *const roots[] = {"/app0", "/data/homebrew/PPSA99015"};  /* (the first with the fonts) */
+      static const char *const roots[] = {"/app0", "/data/homebrew/SMMP20001"};  /* (the first with the fonts) */
       g_data_dir = roots[0];
       for (size_t i = 0; i < sizeof roots / sizeof *roots; i++) {
          char probe[256];

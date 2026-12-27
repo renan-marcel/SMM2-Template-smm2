@@ -143,8 +143,6 @@ if(SMM2_GAME_ARCHIVE)
 			set_property(SOURCE src/main.cpp APPEND PROPERTY COMPILE_DEFINITIONS SMM2_SHADER_CACHE_ONLY=1)
 		elseif(SMM2_PIPELINE_CACHE_TEST)
 			set_property(SOURCE src/main.cpp APPEND PROPERTY COMPILE_DEFINITIONS SMM2_PIPELINE_CACHE_TEST=1)
-		else()
-			target_sources(samples PRIVATE "${SMM2_RUNTIME_DIR}/../games/smm2/shader_rank.c")
 		endif()
 		if(NOT IS_DIRECTORY "${SMM2_RUNTIME_OBJECT_DIR}/rt")
 			message(FATAL_ERROR "SMM2_RUNTIME_OBJECT_DIR must contain rt/*.o from make ps5-runtime-objects")
@@ -244,6 +242,8 @@ if(SMM2_GAME_ARCHIVE)
 			# the settings (runtime/settings.c: smm2.ini in the data root, read at the renderer's start, written by the
 			# menu's bound cards), in place of the stubs' fixed defaults
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/settings.o"
+			# the built-in guide (services/am.c's offline web applet)
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/guide.o"
 			# the PS5 menu Mods tab: the offline game mods and the player's installed mods (recomp plan 2026-12-15-ps5-menu-mods)
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/smm1_extras.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/games/smm2/mods/smw_goal.o"
