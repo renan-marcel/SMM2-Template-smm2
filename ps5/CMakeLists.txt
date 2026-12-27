@@ -211,6 +211,9 @@ if(SMM2_GAME_ARCHIVE)
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/ahead.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/vma.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/pipeline_catalog.o"
+			# the startup splash (its files: recomp ps5/link_title.sh, assets/splash)
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/splash.o"
+			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/vulkan/splash_screen.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/astc.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/bcsoft.o"
 			"${SMM2_RUNTIME_OBJECT_DIR}/rt/nvn/maxwell/program.o"
