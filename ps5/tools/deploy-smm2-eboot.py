@@ -12,7 +12,7 @@ def main():
     parser.add_argument("eboot", type=Path, help="built eboot.bin")
     parser.add_argument("--host", default=os.environ.get("PS5_HOST", "192.168.1.177"))
     parser.add_argument("--port", type=int, default=int(os.environ.get("FTP_PORT", "2121")))
-    parser.add_argument("--title", default="PPSA99015")
+    parser.add_argument("--title", default="SMMP20001")
     args = parser.parse_args()
 
     size = args.eboot.stat().st_size
